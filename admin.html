@@ -1,1 +1,310 @@
 
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LOPOLEKW AUCTION — Admin</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#090b12;color:#f2f4fa;font-family:Arial,sans-serif}
+header{padding:22px;background:#111522;border-bottom:1px solid #252d40}
+.wrap{max-width:1000px;margin:auto;padding:0 15px}
+h1{font-size:23px;margin:0}
+h1 span{color:#8295ff}
+main{max-width:1000px;margin:25px auto;padding:0 15px}
+.panel,.lot{background:#111522;border:1px solid #252d40;border-radius:13px;padding:18px;margin-bottom:15px}
+h2{font-size:18px;margin:0 0 15px}
+input,textarea{width:100%;padding:11px;margin:6px 0 12px;background:#090e19;color:white;border:1px solid #30394f;border-radius:8px;font:inherit}
+textarea{min-height:75px}
+label{font-size:13px;color:#aab2c5}
+button{border:0;border-radius:8px;padding:10px 14px;background:#8295ff;color:#090b12;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.5}
+.danger{background:#8c3949;color:white}
+.secondary{background:#27334f;color:#e3e9ff}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.status{font-size:13px;color:#aab2c5;margin-top:10px;overflow-wrap:anywhere}
+.error{color:#ff9292}
+.success{color:#65d6a0}
+.hidden{display:none}
+.lot-title{font-size:17px;font-weight:bold;margin-bottom:8px}
+.meta{color:#929bb0;font-size:12px;margin-bottom:12px}
+.edit-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(max-width:600px){.edit-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+ <div class="wrap">
+  <h1>LOPOLEKW <span>AUCTION</span> / ADMIN</h1>
+ </div>
+</header>
+
+<main>
+ <section class="panel" id="loginPanel">
+  <h2>Вход администратора</h2>
+  <form id="loginForm">
+   <label>Email</label>
+   <input id="email" type="email" required placeholder="admin@example.com">
+   <label>Пароль</label>
+   <input id="password" type="password" required placeholder="Пароль">
+   <button id="loginButton" type="submit">Войти</button>
+  </form>
+  <div class="status" id="loginStatus"></div>
+ </section>
+
+ <section id="adminPanel" class="hidden">
+  <div class="panel">
+   <h2>Панель управления</h2>
+   <div class="status" id="adminInfo"></div>
+   <div class="actions">
+    <button class="secondary" id="refreshButton">Обновить список</button>
+    <button class="danger" id="logoutButton">Выйти</button>
+   </div>
+   <div class="status" id="adminStatus"></div>
+  </div>
+  <h2>Управление лотами</h2>
+  <div id="lots"></div>
+ </section>
+</main>
+
+<script>
+const SUPABASE_URL = 'https://flatjwwiarwvxoozxfnt.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_zrwCAj5X0ekQ6UmD6XXzJg_lIYdFM9L';
+
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const $ = id => document.getElementById(id);
+
+let currentUser = null;
+let lots = [];
+
+function escapeHTML(value) {
+ return String(value ?? '').replace(/[&<>"']/g, char => ({
+  '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+ }[char]));
+}
+
+function showLogin(message = '', error = false) {
+ $('loginPanel').classList.remove('hidden');
+ $('adminPanel').classList.add('hidden');
+ $('loginStatus').textContent = message;
+ $('loginStatus').className = error ? 'status error' : 'status';
+}
+
+async function checkAdmin() {
+ const { data: userData, error: userError } = await db.auth.getUser();
+
+ if (userError || !userData.user) {
+  currentUser = null;
+  showLogin();
+  return;
+ }
+
+ currentUser = userData.user;
+
+ const { data, error } = await db
+  .from('auction_admins')
+  .select('user_id')
+  .eq('user_id', currentUser.id)
+  .maybeSingle();
+
+ if (error) {
+  currentUser = null;
+  await db.auth.signOut();
+  showLogin('Не удалось проверить права администратора: ' + error.message, true);
+  return;
+ }
+
+ if (!data) {
+  currentUser = null;
+  await db.auth.signOut();
+  showLogin('У этого аккаунта нет прав администратора.', true);
+  return;
+ }
+
+ $('loginPanel').classList.add('hidden');
+ $('adminPanel').classList.remove('hidden');
+ $('adminInfo').textContent = 'Вы вошли как: ' + currentUser.email;
+ await loadLots();
+}
+
+async function loadLots() {
+ $('adminStatus').textContent = 'Загрузка лотов...';
+
+ const { data, error } = await db
+  .from('auction_lots')
+  .select('*')
+  .order('created_at', { ascending: false });
+
+ if (error) {
+  $('adminStatus').textContent = 'Ошибка загрузки: ' + error.message;
+  $('adminStatus').className = 'status error';
+  return;
+ }
+
+ lots = data || [];
+ $('adminStatus').textContent = 'Всего лотов: ' + lots.length;
+ $('adminStatus').className = 'status success';
+ renderLots();
+}
+
+function renderLots() {
+ if (!lots.length) {
+  $('lots').innerHTML = '<div class="panel">Лотов пока нет.</div>';
+  return;
+ }
+
+ $('lots').innerHTML = lots.map(lot => `
+  <article class="lot" data-id="${escapeHTML(lot.id)}">
+   <div class="lot-title">${escapeHTML(lot.name)}</div>
+   <div class="meta">ID: ${escapeHTML(lot.id)} · Продавец: ${escapeHTML(lot.player)} · ${escapeHTML(lot.category)}</div>
+
+   <div class="edit-grid">
+    <div>
+     <label>Название</label>
+     <input data-field="name" maxlength="70" value="${escapeHTML(lot.name)}">
+    </div>
+    <div>
+     <label>Категория</label>
+     <input data-field="category" maxlength="40" value="${escapeHTML(lot.category)}">
+    </div>
+    <div>
+     <label>Количество</label>
+     <input data-field="amount" type="number" min="1" max="999999" value="${escapeHTML(lot.amount)}">
+    </div>
+    <div>
+     <label>Цена (LPC)</label>
+     <input data-field="price" type="number" min="1" value="${escapeHTML(lot.price)}">
+    </div>
+    <div>
+     <label>Покупка сразу (LPC)</label>
+     <input data-field="buy_price" type="number" min="1" value="${lot.buy_price ?? ''}">
+    </div>
+   </div>
+
+   <label>Описание</label>
+   <textarea data-field="description" maxlength="500">${escapeHTML(lot.description || '')}</textarea>
+
+   <div class="actions">
+    <button data-action="save">Сохранить</button>
+    <button class="danger" data-action="delete">Удалить лот</button>
+   </div>
+   <div class="status" data-status></div>
+  </article>
+ `).join('');
+}
+
+$('loginForm').addEventListener('submit', async event => {
+ event.preventDefault();
+
+ const button = $('loginButton');
+ button.disabled = true;
+ button.textContent = 'Вход...';
+
+ const { error } = await db.auth.signInWithPassword({
+  email: $('email').value.trim(),
+  password: $('password').value
+ });
+
+ button.disabled = false;
+ button.textContent = 'Войти';
+
+ if (error) {
+  showLogin('Ошибка входа: ' + error.message, true);
+  return;
+ }
+
+ await checkAdmin();
+});
+
+$('lots').addEventListener('click', async event => {
+ const button = event.target.closest('button[data-action]');
+ if (!button) return;
+
+ const card = button.closest('.lot');
+ const id = card.dataset.id;
+ const status = card.querySelector('[data-status]');
+ const action = button.dataset.action;
+
+ if (action === 'save') {
+  const value = field => card.querySelector(`[data-field="${field}"]`).value.trim();
+
+  const name = value('name');
+  const category = value('category');
+  const amount = Number(value('amount'));
+  const price = Number(value('price'));
+  const buyText = value('buy_price');
+  const buyPrice = buyText ? Number(buyText) : null;
+  const description = value('description');
+
+  if (!name || !category || !Number.isInteger(amount) || amount < 1 ||
+      !Number.isInteger(price) || price < 1 ||
+      (buyPrice !== null && (!Number.isInteger(buyPrice) || buyPrice < price))) {
+   status.textContent = 'Проверь поля. Цена покупки сразу должна быть не меньше обычной цены.';
+   status.className = 'status error';
+   return;
+  }
+
+  button.disabled = true;
+  status.textContent = 'Сохранение...';
+
+  const { error } = await db.from('auction_lots').update({
+   name, category, amount, price,
+   buy_price: buyPrice,
+   description
+  }).eq('id', id);
+
+  button.disabled = false;
+
+  if (error) {
+   status.textContent = 'Ошибка: ' + error.message;
+   status.className = 'status error';
+   return;
+  }
+
+  status.textContent = 'Изменения сохранены!';
+  status.className = 'status success';
+  await loadLots();
+ }
+
+ if (action === 'delete') {
+  if (!confirm('Точно удалить этот лот?')) return;
+
+  button.disabled = true;
+  status.textContent = 'Удаление...';
+
+  const { error } = await db.from('auction_lots').delete().eq('id', id);
+
+  if (error) {
+   button.disabled = false;
+   status.textContent = 'Ошибка удаления: ' + error.message;
+   status.className = 'status error';
+   return;
+  }
+
+  await loadLots();
+ }
+});
+
+$('refreshButton').addEventListener('click', loadLots);
+
+$('logoutButton').addEventListener('click', async () => {
+ await db.auth.signOut();
+ currentUser = null;
+ showLogin('Вы вышли из аккаунта.');
+});
+
+db.auth.onAuthStateChange((_event, session) => {
+ if (!session) {
+  currentUser = null;
+  showLogin();
+ }
+});
+
+checkAdmin();
+</script>
+</body>
+</html>
+
