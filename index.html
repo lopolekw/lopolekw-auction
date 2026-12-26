@@ -3,168 +3,274 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>LOPOLEKW AUCTION</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
+:root{color-scheme:dark;--bg:#090b12;--panel:#111522;--panel2:#171d2d;--line:#252d40;--text:#f2f4fa;--muted:#929bb0;--accent:#8295ff;--green:#65d6a0}
 *{box-sizing:border-box}
-body{margin:0;background:#090c14;color:#edf1fa;font-family:Arial,sans-serif}
-header{height:75px;border-bottom:1px solid #252d40;background:#0d1220;display:flex;align-items:center;justify-content:space-between;padding:0 7%}
-.logo{font-size:21px;font-weight:900;letter-spacing:2px}
-.logo span{color:#648bff}
-.coin{color:#e6c36b;border:1px solid #66532b;padding:9px 14px;border-radius:9px}
-main{max-width:1150px;margin:auto;padding:35px 20px}
-.hero{background:linear-gradient(120deg,#172342,#101522);border:1px solid #293b60;border-radius:18px;padding:45px 35px;margin-bottom:35px}
-.hero small{color:#829fff;letter-spacing:3px}
-h1{font-size:42px;margin:12px 0}
-h1 span{color:#7798ff}
-p{color:#9ba8bf;line-height:1.6}
-button{border:0;border-radius:9px;padding:12px 17px;font-weight:bold;cursor:pointer}
-.primary{background:#5279e8;color:white}
-.secondary{background:#202b43;color:white}
-.toolbar{display:flex;gap:10px;margin:20px 0;flex-wrap:wrap}
-input,select,textarea{background:#111827;color:white;border:1px solid #303b50;padding:12px;border-radius:9px}
-#search{flex:1;min-width:180px}
-.categories{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
-.categories button{background:#151d2d;color:#aab8d2;border:1px solid #29344a}
-.categories button.active{background:#29447f;color:white}
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}
-.card{background:#131a28;border:1px solid #283247;border-radius:14px;overflow:hidden}
-.art{height:130px;background:linear-gradient(140deg,#25395e,#151d2c);display:grid;place-items:center;font-size:48px}
-.info{padding:15px}
-.info h3{margin:0 0 8px}
-.muted{color:#8e9bb2;font-size:13px}
-.price{color:#e6c36b;font-size:19px;font-weight:bold;margin:13px 0}
-.actions{display:flex;gap:8px}
-.actions button{flex:1;padding:9px 5px;font-size:12px}
-.empty{grid-column:1/-1;text-align:center;padding:35px;color:#929db2}
-footer{text-align:center;border-top:1px solid #252d40;padding:25px;color:#78869e;font-size:12px}
-.modal{display:none;position:fixed;inset:0;background:#000c;align-items:center;justify-content:center;padding:15px}
-.modal.open{display:flex}
-.dialog{background:#131a28;border:1px solid #34425d;border-radius:15px;padding:22px;width:100%;max-width:480px;max-height:90vh;overflow:auto}
-.dialog input,.dialog select,.dialog textarea{width:100%;margin:5px 0 13px}
-.dialog label{font-size:13px;color:#aab8d2}
-.dialog h2{margin-top:0}
-@media(max-width:750px){.grid{grid-template-columns:repeat(2,1fr)}h1{font-size:32px}}
-@media(max-width:480px){header{padding:0 14px}.grid{grid-template-columns:1fr}.hero{padding:30px 20px}.coin{font-size:12px}}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,sans-serif}
+header{padding:28px 18px 22px;background:linear-gradient(135deg,#151b35,#0b0e18);border-bottom:1px solid var(--line)}
+.wrap{max-width:1100px;margin:auto;padding:0 16px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-size:27px;margin:0;letter-spacing:1px}
+.logo span{color:var(--accent)}
+.pill{background:#242d4c;color:#aebaff;border:1px solid #39466e;padding:7px 12px;border-radius:20px;font-size:12px}
+.sub{color:var(--muted);margin:10px 0 0;font-size:14px}
+main{max-width:1100px;margin:24px auto;padding:0 16px}
+.layout{display:grid;grid-template-columns:320px 1fr;gap:18px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:18px}
+h2{font-size:18px;margin:0 0 16px}
+label{display:block;color:var(--muted);font-size:13px;margin:13px 0 6px}
+input,select,textarea{width:100%;background:#0b0f1a;border:1px solid var(--line);border-radius:9px;padding:11px;color:var(--text);font:inherit;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--accent)}
+textarea{min-height:85px;resize:vertical}
+button{border:0;border-radius:9px;padding:11px 15px;background:var(--accent);color:#090d1c;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.55;cursor:wait}
+.submit{width:100%;margin-top:16px}
+.tools{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:14px}
+.tools input{flex:1;min-width:150px}
+.tools select{width:auto;min-width:140px}
+.categories{display:flex;gap:7px;flex-wrap:wrap;margin:0 0 15px}
+.cat{background:var(--panel2);border:1px solid var(--line);color:var(--muted);padding:8px 11px;font-size:12px}
+.cat.active{background:#29345a;color:#c5ceff;border-color:#586ba8}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.lot{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:15px;min-width:0}
+.lot h3{margin:0 0 8px;font-size:17px;overflow-wrap:anywhere}
+.meta{color:var(--muted);font-size:12px;margin:5px 0}
+.desc{font-size:13px;line-height:1.45;color:#c5cada;margin:12px 0;overflow-wrap:anywhere}
+.price{font-size:19px;font-weight:bold;color:var(--green);margin:12px 0 4px}
+.buyprice{font-size:12px;color:var(--muted)}
+.actions{display:flex;gap:8px;margin-top:13px}
+.actions a{display:block;text-decoration:none;text-align:center;flex:1;padding:10px;border-radius:8px;background:#26365a;color:#dce3ff;font-size:13px}
+.empty{padding:30px;text-align:center;color:var(--muted);background:var(--panel);border:1px dashed var(--line);border-radius:12px;grid-column:1/-1}
+.status{font-size:13px;color:var(--muted);margin:10px 0;line-height:1.4}
+.status.error{color:#ff9292}
+.status.success{color:var(--green)}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:28px 12px}
+@media(max-width:760px){.layout{grid-template-columns:1fr}.grid{grid-template-columns:1fr}header{padding-top:22px}}
 </style>
 </head>
 <body>
 <header>
- <div class="logo">LOPOLEKW <span>AUCTION</span></div>
- <div class="coin">◆ LPC</div>
+ <div class="wrap">
+  <div class="top">
+   <h1 class="logo">LOPOLEKW <span>AUCTION</span></h1>
+   <div class="pill">LPC · LOPOLEKW COIN</div>
+  </div>
+  <p class="sub">Игровой аукцион сервера LOPOLEKW</p>
+ </div>
 </header>
 
 <main>
-<section class="hero">
- <small>MINECRAFT MARKETPLACE</small>
- <h1>LOPOLEKW<br><span>AUCTION</span></h1>
- <p>Покупай, продавай и обменивай предметы Minecraft.<br>Торговая площадка сервера LOPOLEKW.</p>
- <button class="primary" onclick="openForm()">＋ Выставить лот</button>
-</section>
+ <div class="layout">
+  <section class="panel">
+   <h2>Выставить лот</h2>
+   <form id="lotForm">
+    <label>Название предмета</label>
+    <input id="name" maxlength="70" required placeholder="Например: Алмазный меч">
 
-<h2>Каталог предметов</h2>
-<p>Найди нужный предмет на аукционе.</p>
+    <label>Категория</label>
+    <select id="category" required>
+     <option value="Оружие">Оружие</option>
+     <option value="Броня">Броня</option>
+     <option value="Ресурсы">Ресурсы</option>
+     <option value="Инструменты">Инструменты</option>
+     <option value="Еда">Еда</option>
+     <option value="Другое">Другое</option>
+    </select>
 
-<div class="toolbar">
- <input id="search" placeholder="Поиск предметов..." oninput="render()">
- <select id="sort" onchange="render()">
-  <option value="new">Сначала новые</option>
-  <option value="low">Сначала дешевле</option>
-  <option value="high">Сначала дороже</option>
- </select>
-</div>
+    <label>Количество</label>
+    <input id="amount" type="number" min="1" max="999999" value="1" required>
 
-<div class="categories" id="categories"></div>
-<div class="grid" id="lots"></div>
+    <label>Цена за лот (LPC)</label>
+    <input id="price" type="number" min="1" max="999999999" required placeholder="100">
+
+    <label>Цена покупки сразу (LPC), необязательно</label>
+    <input id="buy" type="number" min="1" max="999999999" placeholder="Например: 150">
+
+    <label>Твой Minecraft-ник</label>
+    <input id="player" maxlength="32" required placeholder="Ник игрока">
+
+    <label>Telegram username</label>
+    <input id="telegram" maxlength="40" required placeholder="@username">
+
+    <label>Описание</label>
+    <textarea id="description" maxlength="500" placeholder="Состояние, зачарования и другая информация"></textarea>
+
+    <button class="submit" id="submitBtn" type="submit">Выставить на аукцион</button>
+    <div class="status" id="formStatus"></div>
+   </form>
+  </section>
+
+  <section>
+   <div class="tools">
+    <input id="search" placeholder="Поиск лотов...">
+    <select id="sort">
+     <option value="new">Сначала новые</option>
+     <option value="cheap">Сначала дешевле</option>
+     <option value="expensive">Сначала дороже</option>
+    </select>
+   </div>
+   <div class="categories" id="categories">
+    <button class="cat active" data-category="Все">Все</button>
+    <button class="cat" data-category="Оружие">Оружие</button>
+    <button class="cat" data-category="Броня">Броня</button>
+    <button class="cat" data-category="Ресурсы">Ресурсы</button>
+    <button class="cat" data-category="Инструменты">Инструменты</button>
+    <button class="cat" data-category="Еда">Еда</button>
+    <button class="cat" data-category="Другое">Другое</button>
+   </div>
+   <div class="status" id="loadStatus">Загрузка аукциона...</div>
+   <div class="grid" id="lots"></div>
+  </section>
+ </div>
 </main>
 
-<footer>LOPOLEKW AUCTION · Игровая торговая площадка</footer>
-
-<div class="modal" id="modal">
-<div class="dialog">
- <h2>Выставить предмет</h2>
- <form id="form">
-  <label>Название предмета</label>
-  <input name="name" required placeholder="Алмазный меч">
-  <label>Категория</label>
-  <select name="category">
-   <option>Оружие</option><option>Броня</option>
-   <option>Ресурсы</option><option>Инструменты</option>
-   <option>Зачарования</option><option>Прочее</option>
-  </select>
-  <label>Количество</label>
-  <input name="amount" type="number" min="1" value="1" required>
-  <label>Цена в LPC</label>
-  <input name="price" type="number" min="1" required>
-  <label>Цена покупки сразу (LPC)</label>
-  <input name="buy" type="number" min="1" placeholder="Необязательно">
-  <label>Minecraft ник</label>
-  <input name="player" required placeholder="Твой ник">
-  <label>Telegram username</label>
-  <input name="telegram" required placeholder="@username">
-  <label>Описание</label>
-  <textarea name="description" placeholder="Описание предмета"></textarea>
-  <button class="primary" type="submit">Опубликовать</button>
-  <button class="secondary" type="button" onclick="closeForm()">Отмена</button>
- </form>
-</div>
-</div>
+<footer>LOPOLEKW AUCTION · Игровая валюта LPC</footer>
 
 <script>
-const cats=['Все','Оружие','Броня','Ресурсы','Инструменты','Зачарования','Прочее'];
-const icons={'Оружие':'⚔️','Броня':'🛡️','Ресурсы':'💎','Инструменты':'⛏️','Зачарования':'📘','Прочее':'📦'};
-let category='Все';
-let lots=JSON.parse(localStorage.getItem('auctionLots')||'[]');
+const SUPABASE_URL = 'https://flatjwwiarwvxoozxfnt.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_zrwCAj5X0ekQ6UmD6XXzJg_lIYdFM9L';
 
-function renderCategories(){
- document.getElementById('categories').innerHTML=cats.map(c=>
- `<button class="${category===c?'active':''}" onclick="category='${c}';renderCategories();render()">${c}</button>`
- ).join('');
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let lots = [];
+let activeCategory = 'Все';
+
+const $ = id => document.getElementById(id);
+
+function escapeHTML(value) {
+ return String(value ?? '').replace(/[&<>"']/g, char => ({
+  '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+ }[char]));
 }
-function safe(s){
- return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function telegramURL(username) {
+ const clean = String(username || '').trim().replace(/^@/, '');
+ return 'https://t.me/' + encodeURIComponent(clean);
 }
-function render(){
- let q=document.getElementById('search').value.toLowerCase();
- let data=lots.filter(x=>(category==='Все'||x.category===category)&&
- (x.name+' '+x.description+' '+x.player).toLowerCase().includes(q));
- let sort=document.getElementById('sort').value;
- if(sort==='low')data.sort((a,b)=>a.price-b.price);
- if(sort==='high')data.sort((a,b)=>b.price-a.price);
- if(sort==='new')data.sort((a,b)=>b.date-a.date);
- document.getElementById('lots').innerHTML=data.length?data.map(x=>`
- <article class="card">
-  <div class="art">${icons[x.category]||'📦'}</div>
-  <div class="info">
-   <h3>${safe(x.name)}</h3>
-   <div class="muted">${safe(x.category)} · Количество: ${x.amount}</div>
-   <div class="muted">${safe(x.description||'Без описания')}</div>
-   <div class="price">${x.price} LPC</div>
-   <div class="muted">Продавец: ${safe(x.player)}</div>
-   <div class="actions">
-    <button class="secondary" onclick="contact('${safe(x.telegram)}')">Связаться</button>
-    <button class="primary" onclick="alert('Система ставок появится после подключения общей базы данных.')">Ставка</button>
-   </div>
-  </div>
- </article>`).join(''):'<div class="empty">Лотов пока нет. Будь первым продавцом!</div>';
+
+async function loadLots() {
+ $('loadStatus').textContent = 'Загрузка аукциона...';
+ try {
+  const { data, error } = await db
+   .from('auction_lots')
+   .select('*')
+   .order('created_at', { ascending: false });
+
+  if (error) throw error;
+
+  lots = data || [];
+  $('loadStatus').textContent = 'Лотов в аукционе: ' + lots.length;
+  renderLots();
+ } catch (error) {
+  console.error(error);
+  $('loadStatus').textContent = 'Не удалось загрузить лоты: ' + error.message;
+  $('loadStatus').className = 'status error';
+  $('lots').innerHTML = '<div class="empty">Ошибка подключения к базе данных. Проверь настройки Supabase и RLS.</div>';
+ }
 }
-function openForm(){document.getElementById('modal').classList.add('open')}
-function closeForm(){document.getElementById('modal').classList.remove('open')}
-function contact(t){window.open('https://t.me/'+encodeURIComponent(t.replace('@','')),'_blank')}
-document.getElementById('form').addEventListener('submit',e=>{
- e.preventDefault();
- let f=new FormData(e.target);
- lots.push({
-  name:f.get('name'),category:f.get('category'),
-  amount:Number(f.get('amount')),price:Number(f.get('price')),
-  buy:f.get('buy'),player:f.get('player'),
-  telegram:f.get('telegram'),description:f.get('description'),
-  date:Date.now()
+
+function renderLots() {
+ const query = $('search').value.trim().toLowerCase();
+ let filtered = lots.filter(lot => {
+  const matchesCategory = activeCategory === 'Все' || lot.category === activeCategory;
+  const text = [lot.name, lot.player, lot.description, lot.category].join(' ').toLowerCase();
+  return matchesCategory && text.includes(query);
  });
- localStorage.setItem('auctionLots',JSON.stringify(lots));
- e.target.reset();closeForm();render();
+
+ const sort = $('sort').value;
+ if (sort === 'cheap') filtered.sort((a,b) => a.price - b.price);
+ if (sort === 'expensive') filtered.sort((a,b) => b.price - a.price);
+ if (sort === 'new') filtered.sort((a,b) => new Date(b.created_at) - new Date(a.created_at));
+
+ if (!filtered.length) {
+  $('lots').innerHTML = '<div class="empty">Лотов пока нет. Будь первым!</div>';
+  return;
+ }
+
+ $('lots').innerHTML = filtered.map(lot => `
+  <article class="lot">
+   <h3>${escapeHTML(lot.name)}</h3>
+   <div class="meta">${escapeHTML(lot.category)} · Количество: ${escapeHTML(lot.amount)}</div>
+   <div class="price">${escapeHTML(lot.price)} LPC</div>
+   ${lot.buy_price ? `<div class="buyprice">Покупка сразу: ${escapeHTML(lot.buy_price)} LPC</div>` : ''}
+   ${lot.description ? `<p class="desc">${escapeHTML(lot.description)}</p>` : ''}
+   <div class="meta">Продавец: ${escapeHTML(lot.player)}</div>
+   <div class="actions">
+    <a href="${escapeHTML(telegramURL(lot.telegram))}" target="_blank" rel="noopener noreferrer">Связаться</a>
+   </div>
+  </article>
+ `).join('');
+}
+
+$('lotForm').addEventListener('submit', async event => {
+ event.preventDefault();
+
+ const status = $('formStatus');
+ const button = $('submitBtn');
+
+ const name = $('name').value.trim();
+ const category = $('category').value;
+ const amount = Number($('amount').value);
+ const price = Number($('price').value);
+ const buyPriceValue = $('buy').value.trim();
+ const buyPrice = buyPriceValue ? Number(buyPriceValue) : null;
+ const player = $('player').value.trim();
+ const telegram = $('telegram').value.trim().replace(/^@/, '');
+ const description = $('description').value.trim();
+
+ if (!name || !player || !telegram || !Number.isInteger(amount) || amount < 1 ||
+     !Number.isInteger(price) || price < 1 ||
+     (buyPrice !== null && (!Number.isInteger(buyPrice) || buyPrice < price))) {
+  status.textContent = 'Проверь данные. Цена покупки сразу должна быть не меньше обычной цены.';
+  status.className = 'status error';
+  return;
+ }
+
+ button.disabled = true;
+ button.textContent = 'Публикация...';
+ status.textContent = '';
+
+ try {
+  const { error } = await db.from('auction_lots').insert([{
+   name, category, amount, price,
+   buy_price: buyPrice,
+   player, telegram, description
+  }]);
+
+  if (error) throw error;
+
+  $('lotForm').reset();
+  $('amount').value = 1;
+  status.textContent = 'Лот успешно выставлен!';
+  status.className = 'status success';
+  await loadLots();
+ } catch (error) {
+  console.error(error);
+  status.textContent = 'Ошибка публикации: ' + error.message;
+  status.className = 'status error';
+ } finally {
+  button.disabled = false;
+  button.textContent = 'Выставить на аукцион';
+ }
 });
-renderCategories();render();
+
+$('search').addEventListener('input', renderLots);
+$('sort').addEventListener('change', renderLots);
+
+$('categories').addEventListener('click', event => {
+ const button = event.target.closest('button[data-category]');
+ if (!button) return;
+
+ activeCategory = button.dataset.category;
+ document.querySelectorAll('.cat').forEach(item => item.classList.remove('active'));
+ button.classList.add('active');
+ renderLots();
+});
+
+loadLots();
 </script>
 </body>
 </html>
